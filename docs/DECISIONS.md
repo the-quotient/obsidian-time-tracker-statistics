@@ -1,0 +1,19 @@
+# Decision log
+
+[Documentation](README.md)
+
+Format: date, decision, status (decided / tentative), reason. Rows are added, not rewritten; a later row that replaces an earlier one says so. Rows 1 to 10 were written on 2026-12-28 from the code and its history, under the date of the change.
+
+| # | Date | Decision | Status | Reason |
+|---|---|---|---|---|
+| 1 | 2026-02-01 | The plugin reads the trackers through the API of Super Simple Time Tracker and finds notes and tags through Dataview; both are required. | decided | The tracker blocks stay the one record of the time; nothing is copied. |
+| 2 | 2026-10-03 | Totals and deviations are calculated, not stored; `deviation = auto` walks back through the monthly notes. A number fixes the starting value. | decided | A correction in an old tracker reaches every later balance; the number keeps a balance when the targets change. |
+| 3 | 2026-10-03 | Days off are stored in the block of the monthly note, also when they are set in the dashboard. | decided | Notes and dashboard share one place, which can be read and edited by hand. |
+| 4 | 2026-10-03 | The release notes are fetched from GitHub only after a new major version, once. | decided | The only network use stays rare and is named in the `README.md`. |
+| 5 | 2026-10-07 | *Target rules* is off by default, and turning it off keeps the rules. | decided | Most vaults need no rules; trying them loses nothing. |
+| 6 | 2026-10-07 | A weekly target is spread evenly over five weekdays. | decided | Every report counts by day; a day off then reduces the week by one fifth. |
+| 7 | 2026-10-12 | Today's target counts towards the deviation only as far as it is met. | decided | The rest can still be reached today. |
+| 8 | 2026-10-12 | A category that fills others gives its time in the order it was tracked. | decided | A target filled earlier is not taken over by time tracked later. |
+| 9 | 2026-10-12 | Public holidays are calculated in the plugin, for Germany and its states; those of parts of a state are left out. | decided | No network request; the region setting has no finer division than the state. |
+| 10 | 2026-10-12 | The year planner writes only on *Save*. | decided | A year can be tried out before any note changes. |
+| 11 | 2026-12-28 | The `README.md` shows what the plugin does and how to start; everything else moves to `docs/`: a guide per task, a reference, and the documents for development. | decided | The `README.md` had grown into the whole manual and was hard to find one's way in. |

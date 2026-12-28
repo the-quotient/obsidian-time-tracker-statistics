@@ -1,0 +1,22 @@
+# Upgrading
+
+[Documentation](README.md)
+
+Obsidian updates the plugin under *Settings → Community plugins*. Nothing has to be done by hand for any version so far.
+
+## The promise
+
+- A newer version reads the settings and the monthly notes of every older one. A new setting has a default that keeps the behaviour as it was.
+- The plugin changes a note only when you mark a day, and then only the lists of days in the monthly block.
+- A change that cannot keep this comes with a new major version and an entry here that says what to do.
+
+## What changed in what is stored
+
+| Version | Date | Change |
+|---|---|---|
+| 2.2.0 | 2026-10-12 | New settings for public holidays and vacation days; all empty or off by default. |
+| 2.1.2 | 2026-10-12 | Nothing stored. Today's target counts only as far as it is met, so the deviation of the current day is no longer negative; time that fills another category is taken in the order it was tracked. |
+| 2.1.1 | 2026-10-07 | A category's target can hold per week; without the new field it holds per day. *Daily target period* is new, *Day* by default. |
+| 2.1.0 | 2026-10-07 | *Target rules* is new, off by default. |
+| 2.0.0 | 2026-10-03 | The monthly block takes `deviation = auto`; a number works as before, and a block without the line still starts at `0`. New settings: *Monthly notes folder*, *Show charts in notes*. |
+| 1.0.2 | 2026-10-03 | Nothing stored. Weekends have no target, the daily target is the sum of all targets, and entries are grouped by local date, so earlier balances can differ. |
