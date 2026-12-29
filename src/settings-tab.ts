@@ -13,6 +13,7 @@ import { getCategoryTarget } from "./statistics";
 import { HOLIDAY_REGIONS } from "./holidays";
 
 interface SafeSetting {
+    setClass(cls: string): SafeSetting;
     setName(name: string): SafeSetting;
     setDesc(desc: string): SafeSetting;
     setHeading(): SafeSetting;
@@ -47,6 +48,7 @@ export class TimeTrackerStatisticsSettingsTab extends PluginSettingTab {
         this.plugin.settings.categories.forEach(
             (category: Category, index: number) => {
                 new SafeSettingClass(container)
+                    .setClass("stt-category-setting")
                     .addText((text: TextComponent) => {
                         text.setPlaceholder("Category name")
                             .setValue(category.name)

@@ -663,3 +663,20 @@
     gap: 8px;
     margin-left: auto;
 }
+
+/* The fields of a category shrink, then wrap, in a narrow settings window. */
+.stt-category-setting .setting-item-info {
+    display: none;
+}
+
+.stt-category-setting .setting-item-control {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+.stt-category-setting .setting-item-control input[type="text"] {
+    flex: 1 1 110px;
+    width: auto;
+    min-width: 0;
+}
