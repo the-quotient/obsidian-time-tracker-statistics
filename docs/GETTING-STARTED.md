@@ -2,7 +2,7 @@
 
 [Documentation](README.md)
 
-This page goes from a first tracker to a monthly balance. It assumes that the three plugins of [the README](../README.md#install) are installed and enabled.
+This page goes from a first tracker to a monthly balance. It assumes that the three plugins of [the README](../README.md#installation) are installed and enabled.
 
 ## 1. Track time in a tagged note
 
