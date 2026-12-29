@@ -16,7 +16,7 @@ npm test          # checks the types of the tests and runs them
 
 The tests lie in `tests/` and need no Obsidian, no vault and no network. `tests/run.mjs` bundles every `*.test.ts` with esbuild, puts `tests/obsidian-stub.ts` in the place of `obsidian`, and runs them with Node's own test runner in the time zone Europe/Berlin. `node tests/run.mjs holidays` runs only the files with that word in their name.
 
-They cover the calculations, not what is drawn. Their data is invented, and what they expect is worked out by hand, not copied from what the plugin shows. The fix of a bug comes with a test that fails without it. `test/`, without the *s*, stays ignored for tests of your own.
+They cover the calculations, not what is drawn. Their data is invented, and what they expect is worked out by hand, not copied from what the plugin shows. The fix of a bug comes with a test that fails without it; a test marked `todo` shows a known bug that is not decided yet and does not fail the run. `test/`, without the *s*, stays ignored for tests of your own.
 
 ## Trying it in a vault
 
