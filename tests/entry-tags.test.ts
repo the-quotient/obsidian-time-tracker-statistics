@@ -3,15 +3,18 @@ import { test } from "node:test";
 import {
     MonthConfigCache,
     computePeriodStats,
-    getPeriodRange
+    getPeriodRange,
+    getSeries
 } from "../src/period-view";
-import { TimeTrackerStatisticsSettings, defaultSettings } from "../src/settings";
+import { defaultSettings } from "../src/settings";
 import {
     Entry,
+    EntrySettings,
     collectTrackedEntries,
     computeCategoryTotals,
     getMonthCarryOver,
-    getNameTags
+    getNameTags,
+    removeNameTags
 } from "../src/statistics";
 import { HOUR, api, category, entry, page, split } from "./helpers";
 import { Vault, block } from "./vault";
@@ -20,7 +23,7 @@ const WORK = category("Work", "08:00:00");
 const MUSIC = category("Music", "00:00:00");
 const GAME = category("Game", "00:00:00");
 const CATEGORIES = [WORK, MUSIC, GAME];
-const ON = { entryTags: true };
+const ON = { ...defaultSettings, entryTags: true };
 const DAY = new Date(2026, 9, 12);
 
 /** An entry on 12 October 2026 from `start` o'clock UTC. */
@@ -33,7 +36,7 @@ function at(start: number, hours: number, name: string): Entry {
 function categoriesOf(
     tags: string[],
     entries: Entry[],
-    settings?: Pick<TimeTrackerStatisticsSettings, "entryTags">
+    settings?: EntrySettings
 ): string[][] {
     return collectTrackedEntries(
         [page("Daily", tags, ...entries)], CATEGORIES, api, settings
@@ -51,7 +54,11 @@ void test("tags in a name are read as Obsidian reads them", () => {
 
 void test("without the setting a tag in a name changes nothing", () => {
     const entries = [at(6, 1, "Rehearsal #music"), at(7, 1, "Chess #game #music")];
-    for (const settings of [undefined, defaultSettings, { entryTags: false }]) {
+    for (const settings of [
+        undefined,
+        defaultSettings,
+        { ...defaultSettings, sharedTime: "first", hideEntryTags: true } as const
+    ]) {
         assert.deepEqual(categoriesOf(["#work"], entries, settings),
             [["Work"], ["Work"]]);
     }
@@ -99,8 +106,12 @@ void test("two categories of the same name count an entry once", () => {
     assert.deepEqual(entries.map(e => e.categories), [["Work"]]);
 });
 
-async function dayOf(entries: Entry[], categories = CATEGORIES) {
-    const settings = { ...defaultSettings, categories, ...ON };
+async function dayOf(
+    entries: Entry[],
+    categories = CATEGORIES,
+    more: Partial<EntrySettings> = {}
+) {
+    const settings = { ...ON, categories, ...more };
     const months = new MonthConfigCache(new Vault().plugin().app);
     await months.load([DAY]);
     const tracked = collectTrackedEntries(
@@ -159,4 +170,50 @@ void test("the carry-over follows the setting", async () => {
     };
     assert.equal(await carryOver(false), 3);
     assert.equal(await carryOver(true), 1);
+});
+
+void test("the charts draw shared time as its own part, or under the first category", async () => {
+    const entries = [at(6, 2, "Rehearsal #work #music"), at(8, 1, "Piano #music")];
+    const read = async (sharedTime: "own" | "first") => {
+        const { stats } = await dayOf(entries, CATEGORIES, { sharedTime });
+        return getSeries(CATEGORIES, stats).map(s =>
+            [s.label, s.colorClass, (stats.byPart.get(s.key) ?? 0) / HOUR]);
+    };
+    assert.deepEqual(await read("own"), [
+        ["Music", "stt-series-2", 1],
+        ["Work + Music", "stt-series-4", 2]
+    ]);
+    assert.deepEqual(await read("first"), [
+        ["Work", "stt-series-1", 2],
+        ["Music", "stt-series-2", 1]
+    ]);
+});
+
+void test("tags in names are hidden only when both settings are on", () => {
+    assert.equal(removeNameTags("Rehearsal #work #music"), "Rehearsal");
+    assert.equal(removeNameTags("Set #work/duty for Issue #42"), "Set for Issue #42");
+    assert.equal(removeNameTags("#work"), "#work");
+
+    const names = (more: Partial<EntrySettings>) => collectTrackedEntries(
+        [page("Daily", [], split("Evening #music", at(6, 1, "Part 1 #work")))],
+        CATEGORIES, api, { ...defaultSettings, ...more }
+    ).map(e => e.name);
+    const typed = ["Evening #music -> Part 1 #work"];
+    assert.deepEqual(names({}), typed);
+    assert.deepEqual(names({ entryTags: true }), typed);
+    assert.deepEqual(names({ hideEntryTags: true }), typed);
+    assert.deepEqual(names({ entryTags: true, hideEntryTags: true }),
+        ["Evening -> Part 1"]);
+});
+
+void test("the table of the guide on entry names holds", () => {
+    assert.deepEqual(
+        categoriesOf(["#work"], [
+            at(6, 1, "Emails"),
+            at(7, 1, "Chess #game"),
+            at(8, 2, "Rehearsal #work #music"),
+            at(10, 1, "Walk #unknown")
+        ], ON),
+        [["Work"], ["Game"], ["Work", "Music"], ["Work"]]
+    );
 });

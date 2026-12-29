@@ -10,6 +10,9 @@ export interface Category {
     fills?: string[];
 }
 
+/** How the charts draw the time of an entry with several categories. */
+export type SharedTime = "own" | "first";
+
 export interface TimeTrackerStatisticsSettings {
     firstDayOfWeek: number;
     categories: Category[];
@@ -19,6 +22,10 @@ export interface TimeTrackerStatisticsSettings {
     targetPeriod: TargetPeriod;
     /** Whether tags in an entry's name decide its categories. */
     entryTags: boolean;
+    /** As a part of its own, or under the first of its categories. */
+    sharedTime: SharedTime;
+    /** Whether the reports leave out the tags in an entry's name. */
+    hideEntryTags: boolean;
     /** Region of `HOLIDAY_REGIONS` whose public holidays the planner fills. */
     holidayRegion: string;
     /** Vacation days per year; 0 shows no allowance. */
@@ -39,6 +46,8 @@ export const defaultSettings: TimeTrackerStatisticsSettings = {
     targetRules: false,
     targetPeriod: "day",
     entryTags: false,
+    sharedTime: "own",
+    hideEntryTags: false,
     holidayRegion: "",
     vacationDaysPerYear: 0,
     vacationCarryOver: false,

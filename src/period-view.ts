@@ -395,6 +395,21 @@ export function getSeries(
                 ? `stt-series-${index + 1}` : "stt-series-other"
         });
     });
+    // Shared parts take the colours no category has, always in the same order.
+    const shared = new Set(stats.entries
+        .filter(entry => entry.categories.length > 1)
+        .map(entry => entry.part));
+    let slot = categories.length;
+    for (const name of Array.from(shared).sort()) {
+        if (series.some(s => s.key === name)) continue;
+        slot++;
+        series.push({
+            key: name,
+            label: name,
+            colorClass: slot <= SERIES_SLOTS
+                ? `stt-series-${slot}` : "stt-series-other"
+        });
+    }
     for (const name of stats.byPart.keys()) {
         if (series.some(s => s.key === name)) continue;
         series.push({

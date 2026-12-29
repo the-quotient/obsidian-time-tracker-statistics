@@ -318,7 +318,7 @@ export interface TrackedEntry {
     categories: string[];
     /**
      * Where the charts draw the entry, since their parts add up to the total:
-     * its category, or all of them as one part.
+     * its category, or with several all of them as one part or the first.
      */
     part: string;
     path: string;
@@ -355,13 +355,28 @@ export function getPageCategory(tags: string[], categories: Category[]): string 
 const TAG_PATTERN =
     /(^|\s)(#[^\u2000-\u206F\u2E00-\u2E7F'!"#$%&()*+,.:;<=>?@^`{|}~[\]\\\s]+)/g;
 
+/** Obsidian takes a number alone, such as #42, for no tag. */
+function isNumber(tag: string): boolean {
+    return /^#\d+$/.test(tag);
+}
+
+/** The name without its tags; as typed if nothing else is left. */
+export function removeNameTags(name: string): string {
+    const rest = name
+        .replace(TAG_PATTERN, (match, space: string, tag: string) =>
+            isNumber(tag) ? match : space)
+        .replace(/\s+/g, " ")
+        .trim();
+    return rest || name;
+}
+
 /** The tags in an entry's name, each with its parents as Dataview lists them. */
 export function getNameTags(name: string): string[] {
     const tags = new Set<string>();
     for (const match of name.matchAll(TAG_PATTERN)) {
-        const parts = (match[2] ?? "").split("/").filter(part => part);
-        // Obsidian takes a number alone, such as #42, for no tag.
-        if (/^#\d*$/.test(parts.join("/"))) continue;
+        const tag = match[2] ?? "";
+        if (isNumber(tag)) continue;
+        const parts = tag.split("/").filter(part => part);
         parts.forEach((_, i) => tags.add(parts.slice(0, i + 1).join("/")));
     }
     return Array.from(tags);
@@ -379,7 +394,10 @@ export function getNameCategories(
     return Array.from(new Set(names));
 }
 
-export type EntrySettings = Pick<TimeTrackerStatisticsSettings, "entryTags">;
+export type EntrySettings = Pick<
+    TimeTrackerStatisticsSettings,
+    "entryTags" | "sharedTime" | "hideEntryTags"
+>;
 
 /** Without `settings` the tags of the note alone decide. */
 export function collectTrackedEntries(
@@ -389,6 +407,7 @@ export function collectTrackedEntries(
     settings?: EntrySettings
 ): TrackedEntry[] {
     const result: TrackedEntry[] = [];
+    const hideTags = settings?.entryTags && settings.hideEntryTags;
 
     function processEntries(
         entries: Entry[],
@@ -401,17 +420,21 @@ export function collectTrackedEntries(
             const own = settings?.entryTags
                 ? getNameCategories(entry.name ?? "", categories) : [];
             const entryCategories = own.length > 0 ? own : inherited;
+            const name = hideTags && entry.name
+                ? removeNameTags(entry.name) : entry.name;
 
             if (dateKey && entry.startTime) {
-                let fullName = entry.name;
+                let fullName = name;
                 if (parentName) {
-                    fullName = `${parentName} -> ${entry.name}`;
+                    fullName = `${parentName} -> ${name}`;
                 }
 
                 result.push({
                     dateKey,
                     categories: entryCategories,
-                    part: entryCategories.join(" + "),
+                    part: settings?.sharedTime === "first"
+                        ? entryCategories[0] ?? ""
+                        : entryCategories.join(" + "),
                     path: page.path,
                     pageName: page.basename,
                     name: fullName,
@@ -422,9 +445,9 @@ export function collectTrackedEntries(
             }
 
             if (entry.subEntries) {
-                let newParentName = entry.name;
+                let newParentName = name;
                 if (parentName) {
-                    newParentName = `${parentName} -> ${entry.name}`;
+                    newParentName = `${parentName} -> ${name}`;
                 }
                 processEntries(
                     entry.subEntries,

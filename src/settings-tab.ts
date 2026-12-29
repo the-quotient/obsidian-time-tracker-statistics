@@ -131,6 +131,8 @@ export class TimeTrackerStatisticsSettingsTab extends PluginSettingTab {
             this.displayTargetRules(container);
         }
 
+        this.displayEntryTags(container);
+
         new SafeSettingClass(container)
             .setName('Daily target period')
             .setDesc('What the remaining time, overtime and deviation of a ' +
@@ -272,6 +274,56 @@ export class TimeTrackerStatisticsSettingsTab extends PluginSettingTab {
                         const days = Number(value.trim().replace(",", "."));
                         settings.vacationCarriedIntoFirstYear =
                             Number.isFinite(days) ? days : 0;
+                        await this.plugin.saveSettings();
+                    });
+            });
+    }
+
+    /** Categories from entry names, and what follows from them if on. */
+    private displayEntryTags(container: HTMLElement): void {
+        const settings = this.plugin.settings;
+        new SafeSettingClass(container)
+            .setName('Categories from entry names')
+            .setDesc('Lets the tags in the name of an entry decide its ' +
+                'categories, before the tags of its note. An entry with ' +
+                'several counts in full for each, and once in the total. ' +
+                'Changes past periods and the accumulated deviation too, ' +
+                'where names hold such tags; turning this off brings the ' +
+                'earlier figures back.')
+            .addToggle((toggle: ToggleComponent) => {
+                toggle.setValue(settings.entryTags)
+                    .onChange(async (value: boolean) => {
+                        settings.entryTags = value;
+                        await this.plugin.saveSettings();
+                        this.display();
+                    });
+            });
+        if (!settings.entryTags) return;
+
+        new SafeSettingClass(container)
+            .setName('Shared time in charts')
+            .setDesc('How the bars and the distribution show an entry with ' +
+                'several categories, since they add up to the total.')
+            .addDropdown((dropdown: DropdownComponent) => {
+                dropdown
+                    .addOption('own', 'As a part of its own')
+                    .addOption('first', 'Under its first category')
+                    .setValue(settings.sharedTime)
+                    .onChange(async (value: string) => {
+                        settings.sharedTime =
+                            value === 'first' ? 'first' : 'own';
+                        await this.plugin.saveSettings();
+                    });
+            });
+
+        new SafeSettingClass(container)
+            .setName('Hide tags in entry names')
+            .setDesc('Shows the names of entries without their tags in the ' +
+                'reports. The trackers stay as they are.')
+            .addToggle((toggle: ToggleComponent) => {
+                toggle.setValue(settings.hideEntryTags)
+                    .onChange(async (value: boolean) => {
+                        settings.hideEntryTags = value;
                         await this.plugin.saveSettings();
                     });
             });

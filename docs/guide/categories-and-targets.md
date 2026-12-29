@@ -16,6 +16,27 @@ A category with a target is work. So is one without a target that fills another'
 
 Target and deviation of past periods are calculated with the categories as they are now. To keep an old balance after a change, [fix it with a number](time-off.md#fixing-the-balance).
 
+## Categories from entry names
+
+All time in a note counts for the note's category. To track several activities in one note, such as a daily note, turn on *Categories from entry names* and write the tag into the name of the entry. It is off by default, and tags in names then change nothing.
+
+In a note tagged `#work`, with the categories *Work*, *Music* and *Game*:
+
+| Entry | Counts for |
+|---|---|
+| `Emails` | *Work*, from the note |
+| `Chess #game` | *Game* |
+| `Rehearsal #work #music` | *Work* and *Music* |
+| `Walk #unknown` | *Work*, from the note, since no category has that tag |
+
+A part of a split entry takes the categories of the entry above it, unless its own name holds a tag of a category.
+
+An entry with several categories counts in full for each of them, for their targets too, but once in the total, the work time and the deviation. So the categories can add up to more than the total. An entry does not fill the target of a category it counts for already.
+
+The charts add up to the total. *Shared time in charts* says how they draw such an entry: as a part of its own, *Work + Music*, or under its first category in the order of the settings. *Hide tags in entry names* shows `Rehearsal` instead of `Rehearsal #work #music` in the reports; the tracker keeps the name.
+
+Past periods are calculated anew when the setting is turned on or off, so the accumulated deviation can change where names hold tags of a category.
+
 ## Letting one category fill another
 
 *Target rules* lets the time of one category fill the target of others. It is off by default; turned off again, the rules are ignored but kept.
