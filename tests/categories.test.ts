@@ -79,9 +79,9 @@ void test("the balance of several days measures against their targets together",
         [DUTY, QUALIFICATION, LEISURE],
         3,
         [
-            { category: "Duty", duration: 7 * HOUR },
-            { category: "Qualification", duration: 15 * HOUR },
-            { category: "Leisure", duration: 2 * HOUR }
+            { categories: ["Duty"], duration: 7 * HOUR },
+            { categories: ["Qualification"], duration: 15 * HOUR },
+            { categories: ["Leisure"], duration: 2 * HOUR }
         ]
     );
     const duty = balances.get("Duty");
@@ -103,7 +103,7 @@ void test("the balance of several days measures against their targets together",
 
 void test("on a day without a target all work is overtime", () => {
     const balances = getCategoryBalances(
-        [DUTY], 0, [{ category: "Duty", duration: 3 * HOUR }]
+        [DUTY], 0, [{ categories: ["Duty"], duration: 3 * HOUR }]
     );
     assert.equal(balances.get("Duty")?.remaining, 0);
     assert.equal(balances.get("Duty")?.overtime, 3 * HOUR);

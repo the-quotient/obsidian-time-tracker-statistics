@@ -338,8 +338,7 @@ function getTrackedPieces(
     return entries
         .filter(e => e.dateKey >= startKey && e.dateKey <= endKey)
         .sort((a, b) => Date.parse(a.startTime) - Date.parse(b.startTime))
-        .flatMap(e => e.categories.map(category =>
-            ({ category, duration: e.duration })));
+        .map(e => ({ categories: e.categories, duration: e.duration }));
 }
 
 export function getPageCategory(tags: string[], categories: Category[]): string {

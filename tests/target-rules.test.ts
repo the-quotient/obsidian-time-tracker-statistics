@@ -14,7 +14,12 @@ function rule(name: string, hours: number, ...fills: string[]): CategoryRule {
 }
 
 function piece(category: string, hours: number): TrackedPiece {
-    return { category, duration: hours * HOUR };
+    return { categories: [category], duration: hours * HOUR };
+}
+
+/** An entry that counts for several categories. */
+function shared(hours: number, ...categories: string[]): TrackedPiece {
+    return { categories, duration: hours * HOUR };
 }
 
 function get(
@@ -146,4 +151,33 @@ void test("the rules move time between categories and lose none", () => {
     assert.equal(sum(b => b.tracked), 10);
     // Tracked time either meets a target or is overtime.
     assert.equal(sum(b => b.target - b.remaining + b.overtime), 10);
+});
+
+void test("an entry of two categories counts for the target of each", () => {
+    const balances = computeCategoryBalances(
+        [rule("Work", 4), rule("Music", 2)],
+        [shared(3, "Work", "Music")]
+    );
+    assert.deepEqual(open(balances, "Work"), [1, 0]);
+    assert.deepEqual(open(balances, "Music"), [0, 1]);
+});
+
+void test("an entry does not fill a category it counts for already", () => {
+    const rules = [rule("Work", 4), rule("Music", 1, "Work")];
+    const balances = computeCategoryBalances(rules, [shared(2, "Work", "Music")]);
+    assert.deepEqual(open(balances, "Work"), [2, 0]);
+    assert.deepEqual(open(balances, "Music"), [0, 1]);
+    assert.equal(get(balances, "Work").received.size, 0);
+    // Time that is music alone fills as before.
+    const more = computeCategoryBalances(rules,
+        [shared(2, "Work", "Music"), piece("Music", 1)]);
+    assert.deepEqual(open(more, "Work"), [1, 0]);
+});
+
+void test("two fillers of one entry give a target its time once", () => {
+    const balances = computeCategoryBalances(
+        [rule("Duty", 5), rule("A", 0, "Duty"), rule("B", 0, "Duty")],
+        [shared(3, "A", "B")]
+    );
+    assert.deepEqual(open(balances, "Duty"), [2, 0]);
 });

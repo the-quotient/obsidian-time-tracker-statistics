@@ -13,24 +13,27 @@ export interface CategoryBalance {
     received: Map<string, number>;
 }
 
-/** Tracked time of one category, as one piece in the order it was tracked. */
+/** A tracked entry with its categories, in the order it was tracked. */
 export interface TrackedPiece {
-    category: string;
+    categories: string[];
     duration: number;
 }
 
 /**
  * Remaining time and overtime per category. Fillers give their time in the
  * order it was tracked, so a target filled earlier is not taken over by time
- * tracked later.
+ * tracked later. Each category of a piece gets its full time, but no target
+ * gets the same time twice.
  */
 export function computeCategoryBalances(
     rules: CategoryRule[],
     pieces: TrackedPiece[]
 ): Map<string, CategoryBalance> {
     const tracked = new Map<string, number>();
-    for (const { category, duration } of pieces) {
-        tracked.set(category, (tracked.get(category) ?? 0) + duration);
+    for (const { categories, duration } of pieces) {
+        for (const category of categories) {
+            tracked.set(category, (tracked.get(category) ?? 0) + duration);
+        }
     }
     const balances = new Map<string, CategoryBalance>();
     for (const rule of rules) {
@@ -56,25 +59,41 @@ export function computeCategoryBalances(
         }
     }
 
-    for (const { category, duration } of pieces) {
-        const filler = fillers.find(f => f.rule.name === category);
-        if (!filler) continue;
-        const { balance, rule } = filler;
-        let left = duration;
-        for (const name of rule.fills) {
-            const target = balances.get(name);
-            if (!target || target === balance) continue;
-            const used = Math.min(left, target.remaining);
-            if (used <= 0) continue;
-            target.remaining -= used;
-            target.received.set(rule.name,
-                (target.received.get(rule.name) ?? 0) + used);
-            balance.given.set(name, (balance.given.get(name) ?? 0) + used);
-            left -= used;
+    for (const { categories, duration } of pieces) {
+        // How much of this piece each category has got already.
+        const got = new Map(categories.map(name => [name, duration]));
+        for (const { balance, rule } of fillers) {
+            if (categories.includes(rule.name)) {
+                fill(balance, rule, duration, balances, got);
+            }
         }
-        credit(balance, left);
     }
     return balances;
+}
+
+/** Gives the time of a piece to the open targets of a rule, then to its own. */
+function fill(
+    balance: CategoryBalance,
+    rule: CategoryRule,
+    duration: number,
+    balances: Map<string, CategoryBalance>,
+    got: Map<string, number>
+): void {
+    let left = duration;
+    for (const name of rule.fills) {
+        const target = balances.get(name);
+        if (!target || target === balance) continue;
+        const before = got.get(name) ?? 0;
+        const used = Math.min(left, target.remaining, duration - before);
+        if (used <= 0) continue;
+        got.set(name, before + used);
+        target.remaining -= used;
+        target.received.set(rule.name,
+            (target.received.get(rule.name) ?? 0) + used);
+        balance.given.set(name, (balance.given.get(name) ?? 0) + used);
+        left -= used;
+    }
+    credit(balance, left);
 }
 
 function credit(balance: CategoryBalance, time: number): void {
