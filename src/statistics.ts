@@ -156,7 +156,8 @@ interface InternalApp extends App {
 
 export interface WorkingTimeResult {
     totalDuration: number;
-    fileCategories: string[];
+    /** The categories of each entry. */
+    fileCategories: string[][];
     pageNames: string[];
     entryNames: string[];
     entryDurations: number[];
@@ -313,7 +314,13 @@ export async function loadPageTrackers(
 
 export interface TrackedEntry {
     dateKey: string;
-    category: string;
+    /** In the order of the settings; each gets the full time of the entry. */
+    categories: string[];
+    /**
+     * Where the charts draw the entry, since their parts add up to the total:
+     * its category, or all of them as one part.
+     */
+    part: string;
     path: string;
     pageName: string;
     name: string;
@@ -331,7 +338,8 @@ function getTrackedPieces(
     return entries
         .filter(e => e.dateKey >= startKey && e.dateKey <= endKey)
         .sort((a, b) => Date.parse(a.startTime) - Date.parse(b.startTime))
-        .map(e => ({ category: e.category, duration: e.duration }));
+        .flatMap(e => e.categories.map(category =>
+            ({ category, duration: e.duration })));
 }
 
 export function getPageCategory(tags: string[], categories: Category[]): string {
@@ -344,21 +352,56 @@ export function getPageCategory(tags: string[], categories: Category[]): string 
     return "Other";
 }
 
+// The characters Obsidian allows in a tag; no lookbehind, for older iOS.
+const TAG_PATTERN =
+    /(^|\s)(#[^\u2000-\u206F\u2E00-\u2E7F'!"#$%&()*+,.:;<=>?@^`{|}~[\]\\\s]+)/g;
+
+/** The tags in an entry's name, each with its parents as Dataview lists them. */
+export function getNameTags(name: string): string[] {
+    const tags = new Set<string>();
+    for (const match of name.matchAll(TAG_PATTERN)) {
+        const parts = (match[2] ?? "").split("/").filter(part => part);
+        // Obsidian takes a number alone, such as #42, for no tag.
+        if (/^#\d*$/.test(parts.join("/"))) continue;
+        parts.forEach((_, i) => tags.add(parts.slice(0, i + 1).join("/")));
+    }
+    return Array.from(tags);
+}
+
+/** Every category with a tag of the entry's name, none if there is none. */
+export function getNameCategories(
+    name: string,
+    categories: Category[]
+): string[] {
+    const tags = new Set(getNameTags(name));
+    const names = categories
+        .filter(category => category.tags.some(tag => tags.has(tag)))
+        .map(category => category.name);
+    return Array.from(new Set(names));
+}
+
+export type EntrySettings = Pick<TimeTrackerStatisticsSettings, "entryTags">;
+
+/** Without `settings` the tags of the note alone decide. */
 export function collectTrackedEntries(
     pages: PageTrackers[],
     categories: Category[],
-    api: STT_API
+    api: STT_API,
+    settings?: EntrySettings
 ): TrackedEntry[] {
     const result: TrackedEntry[] = [];
 
     function processEntries(
         entries: Entry[],
         page: PageTrackers,
-        category: string,
+        inherited: string[],
         parentName = ''
     ) {
         entries.forEach(entry => {
             const dateKey = getLocalDateKey(entry.startTime);
+            const own = settings?.entryTags
+                ? getNameCategories(entry.name ?? "", categories) : [];
+            const entryCategories = own.length > 0 ? own : inherited;
 
             if (dateKey && entry.startTime) {
                 let fullName = entry.name;
@@ -368,7 +411,8 @@ export function collectTrackedEntries(
 
                 result.push({
                     dateKey,
-                    category,
+                    categories: entryCategories,
+                    part: entryCategories.join(" + "),
                     path: page.path,
                     pageName: page.basename,
                     name: fullName,
@@ -383,7 +427,12 @@ export function collectTrackedEntries(
                 if (parentName) {
                     newParentName = `${parentName} -> ${entry.name}`;
                 }
-                processEntries(entry.subEntries, page, category, newParentName);
+                processEntries(
+                    entry.subEntries,
+                    page,
+                    entryCategories,
+                    newParentName
+                );
             }
         });
     }
@@ -391,7 +440,7 @@ export function collectTrackedEntries(
     for (const page of pages) {
         const category = getPageCategory(page.tags, categories);
         for (const tracker of page.trackers) {
-            processEntries(tracker.entries, page, category);
+            processEntries(tracker.entries, page, [category]);
         }
     }
 
@@ -409,7 +458,8 @@ export function getWorkingTimeMap(
     const entries = collectTrackedEntries(
         pages,
         getCategories(plugin.settings),
-        api
+        api,
+        plugin.settings
     );
 
     for (const entry of entries) {
@@ -420,7 +470,7 @@ export function getWorkingTimeMap(
         }
         const result = resultMap.get(entry.dateKey)!;
         result.totalDuration += entry.duration;
-        result.fileCategories.push(entry.category);
+        result.fileCategories.push(entry.categories);
         result.pageNames.push(entry.pageName);
         result.entryNames.push(entry.name);
         result.entryDurations.push(entry.duration);
@@ -578,7 +628,7 @@ async function renderCharts(
 
     const dayTargets = months.getDayTargets(range.days, categories);
     const stats = computePeriodStats(
-        collectTrackedEntries(pages, categories, api),
+        collectTrackedEntries(pages, categories, api, plugin.settings),
         categories,
         range,
         dayTargets
@@ -735,7 +785,7 @@ async function renderDayReport(
         plugin.app,
         api
     );
-    const entries = collectTrackedEntries(pages, categories, api);
+    const entries = collectTrackedEntries(pages, categories, api, settings);
     const months = new MonthConfigCache(plugin.app);
     await months.load([
         new Date(day.getFullYear(), day.getMonth(), 1),
@@ -787,7 +837,7 @@ async function renderDayReport(
             const escPage = escapeMarkdown(entry.pageName.toUpperCase());
             const escEntry = escapeMarkdown(entry.name || "Unknown");
             breakdownTable += `| ${formatEntryTime(entry)} ` +
-                `| ${escapeMarkdown(entry.category)} ` +
+                `| ${escapeMarkdown(entry.categories.join(", "))} ` +
                 `| **${escPage}-${escEntry}** ` +
                 `| ${api.formatDuration(entry.duration)} |\n`;
         }
@@ -839,13 +889,19 @@ export function computeCategoryTotals(
 
     const durations = new Map<string, number>();
     const tracked = new Map<string, number>();
+    // Added up beside the categories, which can share the time of an entry.
+    let totalDuration = 0, totalTracked = 0;
     for (const entry of entries) {
         if (entry.dateKey < startKey || entry.dateKey > dateKey) continue;
-        tracked.set(entry.category,
-            (tracked.get(entry.category) ?? 0) + entry.duration);
-        if (entry.dateKey === dateKey) {
-            durations.set(entry.category,
-                (durations.get(entry.category) ?? 0) + entry.duration);
+        const isDay = entry.dateKey === dateKey;
+        totalTracked += entry.duration;
+        if (isDay) totalDuration += entry.duration;
+        for (const category of entry.categories) {
+            tracked.set(category,
+                (tracked.get(category) ?? 0) + entry.duration);
+            if (!isDay) continue;
+            durations.set(category,
+                (durations.get(category) ?? 0) + entry.duration);
         }
     }
 
@@ -865,8 +921,6 @@ export function computeCategoryTotals(
 
     const stats = computePeriodStats(entries, categories, range,
         months.getDayTargets(range.days, categories));
-    const sum = (map: Map<string, number>) =>
-        Array.from(map.values()).reduce((total, time) => total + time, 0);
     return {
         rows: Array.from(names, name => ({
             name,
@@ -876,8 +930,8 @@ export function computeCategoryTotals(
         })),
         weekly,
         showTargets,
-        duration: sum(durations),
-        tracked: sum(tracked),
+        duration: totalDuration,
+        tracked: totalTracked,
         deviation: stats.work - stats.target
     };
 }

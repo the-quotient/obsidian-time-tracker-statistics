@@ -46,6 +46,15 @@ export interface PeriodRange {
     days: Date[];
 }
 
+export interface NoteStats {
+    name: string;
+    duration: number;
+    /** Time per category; one entry can count for several. */
+    byCategory: Map<string, number>;
+    /** Time per part of the charts. */
+    byPart: Map<string, number>;
+}
+
 export interface PeriodStats {
     entries: TrackedEntry[];
     total: number;
@@ -53,9 +62,10 @@ export interface PeriodStats {
     target: number;
     targetIsPartial: boolean;
     activeDays: number;
+    /** Time per day and part of the charts (`TrackedEntry.part`). */
     byDay: Map<string, Map<string, number>>;
-    byCategory: Map<string, number>;
-    byNote: Map<string, { name: string; duration: number; category: string }>;
+    byPart: Map<string, number>;
+    byNote: Map<string, NoteStats>;
     hourly: Map<string, number>;
 }
 
@@ -156,8 +166,8 @@ export function getWeekStart(
     return addDays(startOfWeek(reference, firstDayOfWeek), (week - 1) * 7);
 }
 
-export function hourKey(dateKey: string, hour: number, category: string): string {
-    return `${dateKey}|${hour}|${category}`;
+export function hourKey(dateKey: string, hour: number, part: string): string {
+    return `${dateKey}|${hour}|${part}`;
 }
 
 export function isWeekend(day: Date): boolean {
@@ -251,6 +261,21 @@ export class MonthConfigCache {
     }
 }
 
+function addTime(
+    times: Map<string, number>,
+    key: string,
+    duration: number
+): void {
+    times.set(key, (times.get(key) ?? 0) + duration);
+}
+
+/** The keys of `times`, the one with the most time first. */
+export function getLongestFirst(times: Map<string, number>): string[] {
+    return Array.from(times)
+        .sort((a, b) => b[1] - a[1])
+        .map(([key]) => key);
+}
+
 function addHourly(
     hourly: Map<string, number>,
     entry: TrackedEntry,
@@ -272,7 +297,7 @@ function addHourly(
         const dateKey = toDateKey(current);
         if (dateKey > endKey) break;
         if (dateKey >= startKey) {
-            const key = hourKey(dateKey, current.getHours(), entry.category);
+            const key = hourKey(dateKey, current.getHours(), entry.part);
             hourly.set(key, (hourly.get(key) ?? 0) + sliceEnd - cursor);
         }
         cursor = sliceEnd;
@@ -300,11 +325,12 @@ export function computePeriodStats(
         targetIsPartial: endKey > todayKey,
         activeDays: 0,
         byDay: new Map(),
-        byCategory: new Map(),
+        byPart: new Map(),
         byNote: new Map(),
         hourly: new Map()
     };
 
+    const workByDay = new Map<string, number>();
     const hourlyStartKey = toDateKey(addDays(range.start, -1));
     for (const entry of entries) {
         if (entry.dateKey >= hourlyStartKey && entry.dateKey <= endKey) {
@@ -314,8 +340,9 @@ export function computePeriodStats(
 
         stats.entries.push(entry);
         stats.total += entry.duration;
-        if (workCategories.has(entry.category)) {
+        if (entry.categories.some(name => workCategories.has(name))) {
             stats.work += entry.duration;
+            addTime(workByDay, entry.dateKey, entry.duration);
         }
 
         let day = stats.byDay.get(entry.dateKey);
@@ -323,25 +350,25 @@ export function computePeriodStats(
             day = new Map();
             stats.byDay.set(entry.dateKey, day);
         }
-        day.set(entry.category, (day.get(entry.category) ?? 0) +
-            entry.duration);
+        addTime(day, entry.part, entry.duration);
+        addTime(stats.byPart, entry.part, entry.duration);
 
-        stats.byCategory.set(
-            entry.category,
-            (stats.byCategory.get(entry.category) ?? 0) + entry.duration
-        );
-
-        const note = stats.byNote.get(entry.path) ??
-            { name: entry.pageName, duration: 0, category: entry.category };
+        const note: NoteStats = stats.byNote.get(entry.path) ?? {
+            name: entry.pageName,
+            duration: 0,
+            byCategory: new Map(),
+            byPart: new Map()
+        };
         note.duration += entry.duration;
+        addTime(note.byPart, entry.part, entry.duration);
+        for (const category of entry.categories) {
+            addTime(note.byCategory, category, entry.duration);
+        }
         stats.byNote.set(entry.path, note);
     }
 
     for (const [dateKey, target] of dayTargets) {
-        let work = 0;
-        for (const [category, duration] of stats.byDay.get(dateKey) ?? []) {
-            if (workCategories.has(category)) work += duration;
-        }
+        const work = workByDay.get(dateKey) ?? 0;
         stats.target += getCountedTarget(dateKey, todayKey, target, work);
     }
 
@@ -359,7 +386,7 @@ export function getSeries(
 ): ChartSeries[] {
     const series: ChartSeries[] = [];
     categories.forEach((category: Category, index: number) => {
-        if (!stats.byCategory.get(category.name)) return;
+        if (!stats.byPart.get(category.name)) return;
         if (series.some(s => s.key === category.name)) return;
         series.push({
             key: category.name,
@@ -368,7 +395,7 @@ export function getSeries(
                 ? `stt-series-${index + 1}` : "stt-series-other"
         });
     });
-    for (const name of stats.byCategory.keys()) {
+    for (const name of stats.byPart.keys()) {
         if (series.some(s => s.key === name)) continue;
         series.push({
             key: name,
@@ -587,11 +614,11 @@ function renderBarsCard(
                 if (day.getMonth() !== month) continue;
                 const dateKey = toDateKey(day);
                 target += dayTargets.get(dateKey) ?? 0;
-                const byCategory = stats.byDay.get(dateKey);
-                if (!byCategory) continue;
+                const byPart = stats.byDay.get(dateKey);
+                if (!byPart) continue;
                 series.forEach((s, i) => {
                     values[i] = (values[i] ?? 0) +
-                        (byCategory.get(s.key) ?? 0);
+                        (byPart.get(s.key) ?? 0);
                 });
             }
             const first = new Date(year, month, 1);
@@ -615,12 +642,12 @@ function renderBarsCard(
         const isWeek = period === "week";
         bars = range.days.map(day => {
             const dateKey = toDateKey(day);
-            const byCategory = stats.byDay.get(dateKey);
+            const byPart = stats.byDay.get(dateKey);
             const m = toMoment(day);
             return {
                 label: isWeek ? m.format("ddd") : String(day.getDate()),
                 title: m.format("ddd, D MMM YYYY"),
-                values: series.map(s => byCategory?.get(s.key) ?? 0),
+                values: series.map(s => byPart?.get(s.key) ?? 0),
                 target: dayTargets.get(dateKey),
                 weekend: isWeekend(day),
                 onClick: () => options.onSelect("day", day)
@@ -669,17 +696,18 @@ function renderDistributionCard(
     if (distributionMode === "category") {
         slices = series.map(s => ({
             label: s.label,
-            value: stats.byCategory.get(s.key) ?? 0,
+            value: stats.byPart.get(s.key) ?? 0,
             colorClass: s.colorClass
         }));
     } else {
         const notes = Array.from(stats.byNote.values())
             .sort((a, b) => b.duration - a.duration);
-        // A note takes the colour of its category, as in the other charts
+        // A note takes the colour of the part with most of its time
         slices = notes.slice(0, MAX_NOTE_SLICES).map(note => ({
             label: note.name,
             value: note.duration,
-            colorClass: series.find(s => s.key === note.category)
+            colorClass: series.find(s =>
+                s.key === getLongestFirst(note.byPart)[0])
                 ?.colorClass ?? "stt-series-other"
         }));
         const rest = notes.slice(MAX_NOTE_SLICES)

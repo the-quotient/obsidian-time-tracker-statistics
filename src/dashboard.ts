@@ -37,6 +37,7 @@ import {
     getBalanceDay,
     getDayOffLabel,
     getPeriodRange,
+    getLongestFirst,
     getSeries,
     getWeekNumber,
     getWeekToDateRange,
@@ -236,7 +237,8 @@ export class StatisticsDashboardModal extends Modal {
             this.entries = collectTrackedEntries(
                 pages,
                 getCategories(this.plugin.settings),
-                api
+                api,
+                this.plugin.settings
             );
             const runningPage = pages.find(page =>
                 page.trackers.some(tracker => api.isRunning(tracker))
@@ -695,10 +697,6 @@ export class StatisticsDashboardModal extends Modal {
             return;
         }
 
-        const categoryByPath = new Map<string, string>();
-        for (const entry of stats.entries) {
-            categoryByPath.set(entry.path, entry.category);
-        }
         const max = notes[0]?.[1].duration ?? 1;
 
         const table = card.createEl("table", { cls: "stt-table" });
@@ -715,13 +713,15 @@ export class StatisticsDashboardModal extends Modal {
             });
             link.addEventListener("click", () => this.openNote(path));
 
-            const category = categoryByPath.get(path) ?? "";
-            const s = series.find(x => x.key === category);
+            const part = getLongestFirst(note.byPart)[0];
+            const s = series.find(x => x.key === part);
             const categoryCell = row.createEl("td");
             if (s) {
                 categoryCell.createSpan({ cls: `stt-swatch ${s.colorClass}` });
             }
-            categoryCell.createSpan({ text: category });
+            categoryCell.createSpan({
+                text: getLongestFirst(note.byCategory).join(", ")
+            });
 
             row.createEl("td", { text: this.format(note.duration) });
             const shareCell = row.createEl("td", { cls: "stt-share-cell" });
@@ -797,7 +797,7 @@ export class StatisticsDashboardModal extends Modal {
             });
             link.addEventListener("click", () => this.openNote(entry.path));
             row.createEl("td", { text: entry.name });
-            row.createEl("td", { text: entry.category });
+            row.createEl("td", { text: entry.categories.join(", ") });
             row.createEl("td", { text: this.format(entry.duration) });
         }
     }

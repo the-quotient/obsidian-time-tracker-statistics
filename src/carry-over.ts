@@ -153,10 +153,11 @@ export function getDayWorkAndOther(
     let workDuration = 0, otherDuration = 0;
     if (!workingTime) return { workDuration, otherDuration };
 
-    workingTime.fileCategories.forEach((category, index) => {
-        const categorySettings = categories.find(c => c.name === category);
-        const isWork = categorySettings
-            ? isWorkCategory(categorySettings) : false;
+    workingTime.fileCategories.forEach((names, index) => {
+        const isWork = names.some(name => {
+            const category = categories.find(c => c.name === name);
+            return category ? isWorkCategory(category) : false;
+        });
         const duration = workingTime.entryDurations[index] || 0;
 
         if (isWork) {

@@ -17,6 +17,8 @@ export interface TimeTrackerStatisticsSettings {
     showChartsInNotes: boolean;
     targetRules: boolean;
     targetPeriod: TargetPeriod;
+    /** Whether tags in an entry's name decide its categories. */
+    entryTags: boolean;
     /** Region of `HOLIDAY_REGIONS` whose public holidays the planner fills. */
     holidayRegion: string;
     /** Vacation days per year; 0 shows no allowance. */
@@ -36,6 +38,7 @@ export const defaultSettings: TimeTrackerStatisticsSettings = {
     showChartsInNotes: false,
     targetRules: false,
     targetPeriod: "day",
+    entryTags: false,
     holidayRegion: "",
     vacationDaysPerYear: 0,
     vacationCarryOver: false,

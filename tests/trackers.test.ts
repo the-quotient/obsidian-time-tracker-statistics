@@ -155,7 +155,7 @@ void test("the days of a range are added up, its first and last included", () =>
     assert.deepEqual(Array.from(map.keys()), ["2026-10-12", "2026-10-14"]);
     assert.deepEqual(map.get("2026-10-12"), {
         totalDuration: 2.5 * HOUR,
-        fileCategories: ["Work", "Leisure"],
+        fileCategories: [["Work"], ["Leisure"]],
         pageNames: ["Project", "Garden"],
         entryNames: ["first", "weeds"],
         entryDurations: [2 * HOUR, 0.5 * HOUR]

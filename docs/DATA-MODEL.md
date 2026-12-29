@@ -31,8 +31,9 @@ When a mark is set, the plugin rewrites the three lists of days and leaves every
 ## How time is counted
 
 - **Day**: an entry counts in full for the local day on which it was started. Only the charts by hour split it by the clock.
-- **Category**: the first in the settings with a tag of the entry's note, else *Other*.
-- **Work**: a category with a target, or one that fills others while *Target rules* is on.
+- **Category**: the first in the settings with a tag of the entry's note, else *Other*. With `entryTags` on, every category with a tag of the entry's name comes before it; if there is none, those of the entry it is a part of.
+- **Several categories**: each gets the entry's full time. The total, the work time and the deviation count it once.
+- **Work**: a category with a target, or one that fills others while *Target rules* is on. An entry is work when one of its categories is.
 - **Daily target**: the sum of the targets per day, a weekly target divided by five. It holds on weekdays that are not marked.
 - **Counted target**: a past day counts its whole target; today only as much as has been worked, since the rest can still be reached; a later day nothing.
 - **Deviation**: the work time minus the counted target. Work on a day without a target is all deviation.
