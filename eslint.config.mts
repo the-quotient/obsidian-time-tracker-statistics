@@ -22,12 +22,28 @@ export default tseslint.config(
 		},
 	},
 	...obsidianmd.configs.recommended,
+	{
+		// The tests run in Node, not in Obsidian.
+		files: ["tests/**/*.ts"],
+		rules: {
+			"import/no-nodejs-modules": "off",
+		},
+	},
+	{
+		// Obsidian brings moment along; its stand-in has to fetch it itself.
+		files: ["tests/obsidian-stub.ts"],
+		rules: {
+			"no-restricted-imports": "off",
+			"import/no-extraneous-dependencies": "off",
+		},
+	},
 	globalIgnores([
 		"node_modules",
 		"dist",
 		"esbuild.config.mjs",
 		"eslint.config.js",
 		"version-bump.mjs",
+		"tests/run.mjs",
 		"versions.json",
 		"main.js",
 		"test",

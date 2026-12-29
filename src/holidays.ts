@@ -76,11 +76,15 @@ function germanHolidays(year: number, state: string): Holiday[] {
         inStates("BB") && { date: fromEaster(year, 0), name: "Easter Sunday" },
         { date: fromEaster(year, 1), name: "Easter Monday" },
         { date: fixed(5, 1), name: "Labour Day" },
+        inStates("BE") && (year === 2020 || year === 2025) &&
+            { date: fixed(5, 8), name: "Liberation Day" },
         { date: fromEaster(year, 39), name: "Ascension Day" },
         inStates("BB") && { date: fromEaster(year, 49), name: "Whit Sunday" },
         { date: fromEaster(year, 50), name: "Whit Monday" },
         inStates("BW", "BY", "HE", "NW", "RP", "SL") &&
             { date: fromEaster(year, 60), name: "Corpus Christi" },
+        inStates("BE") && year === 2028 &&
+            { date: fixed(6, 17), name: "Anniversary of the 1953 Uprising" },
         inStates("SL") && { date: fixed(8, 15), name: "Assumption Day" },
         inStates("TH") && year >= 2019 &&
             { date: fixed(9, 20), name: "World Children's Day" },
