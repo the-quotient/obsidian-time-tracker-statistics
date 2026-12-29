@@ -294,7 +294,9 @@ function writeDayLists(body: string, config: MonthConfig): string {
     const updated = lines.map(line => {
         const parts = line.split("=");
         const key = parts[0]?.trim() as DayOffType;
-        if (parts.length !== 2 || !missing.has(key)) return line;
+        // A list that stands twice is written twice, since the last one is read.
+        if (parts.length !== 2 ||
+            !DAY_OFF_TYPES.some(({ type }) => type === key)) return line;
         missing.delete(key);
         return `${key} = ${formatDayList(config[key])}`;
     });
