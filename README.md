@@ -6,7 +6,7 @@ See where your time went: this Obsidian plugin adds up the time you track in all
 
 It is for anyone who tracks time in Obsidian, be it work, study, sport or a hobby. Targets are optional: set them if you have hours to meet, and the plugin also shows how far you are and carries the balance over. All pictures show an invented vault.
 
-## What it does
+## Features
 
 **Report in your notes.** A code block in a daily, weekly, monthly or yearly note shows the time of that period; the note's name says which one. [More](docs/guide/reports.md)
 
@@ -22,7 +22,7 @@ It is for anyone who tracks time in Obsidian, be it work, study, sport or a hobb
 
 **Carry the balance over.** Each month starts with the hours the month before left over or owing. [More](docs/guide/time-off.md#the-carry-over)
 
-## Install
+## Installation
 
 In Obsidian, open *Settings → Community plugins → Browse*, and install and enable these three:
 
@@ -34,7 +34,7 @@ In Obsidian, open *Settings → Community plugins → Browse*, and install and e
 
 It needs Obsidian 1.11.0 or later and is not limited to the desktop. [Development](docs/DEVELOPMENT.md) says how to build it from a checkout.
 
-## Start
+## Getting started
 
 1. Tag a note `#work` and track some time in it with Super Simple Time Tracker.
 2. Run the command *Open statistics dashboard*.
