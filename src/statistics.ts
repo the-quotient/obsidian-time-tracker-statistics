@@ -241,12 +241,22 @@ export function getCategoryBalances(
     return computeCategoryBalances(rules, pieces);
 }
 
+/** Year and month written as YYYY-MM, wherever they stand in the name. */
+function extractYearMonth(input: string): [number, number] | null {
+    const match = String(input).match(/\b(\d{4})-(0[1-9]|1[0-2])\b/);
+    return match ? [Number(match[1]), Number(match[2])] : null;
+}
+
 export function extractYear(inputString: string): number | null {
+    const yearMonth = extractYearMonth(inputString);
+    if (yearMonth) return yearMonth[0];
     const yearMatch = String(inputString).match(/\b\d{4}\b/);
     return yearMatch ? Number(yearMatch[0]) : null;
 }
 
 export function extractMonth(inputString: string): number | null {
+    const yearMonth = extractYearMonth(inputString);
+    if (yearMonth) return yearMonth[1];
     const monthMatch = String(inputString).match(/\b-\d{2}\b/);
     return monthMatch ? Number(monthMatch[0].replace("-", "")) : null;
 }

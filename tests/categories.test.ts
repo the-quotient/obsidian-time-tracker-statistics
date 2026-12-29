@@ -125,9 +125,15 @@ void test("year and month are read from a note's name", () => {
     }
 });
 
-void test("a number elsewhere in the name is not taken for the month or year", {
-    todo: "bug 2, question Q2"
-}, () => {
-    assert.equal(extractMonth("Team-12 2026-10.md"), 10);
-    assert.equal(extractYear("Room 1204 2026-10.md"), 2026);
+void test("a number elsewhere in the name is not taken for the month or year", () => {
+    for (const name of [
+        "Team-12 2026-10.md", "Room 1204 2026-10.md", "2026-10 Team-12.md",
+        "Room 1204-55 2026-10.md"
+    ]) {
+        assert.equal(extractYear(name), 2026, name);
+        assert.equal(extractMonth(name), 10, name);
+    }
+    // Without YYYY-MM a name is read as it always was.
+    assert.equal(extractYear("2026 month-10.md"), 2026);
+    assert.equal(extractMonth("2026 month-10.md"), 10);
 });

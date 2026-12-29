@@ -14,7 +14,7 @@ Obsidian updates the plugin under *Settings → Community plugins*. Nothing has 
 
 | Version | Date | Change |
 |---|---|---|
-| next release | | Nothing stored. The year planner knows Berlin's one-off holidays of 8 May 2020, 8 May 2025 and 17 June 2028; a year already planned is filled again by hand. |
+| next release | | Nothing stored. The year planner knows Berlin's one-off holidays of 8 May 2020, 8 May 2025 and 17 June 2028; a year already planned is filled again by hand. The month in a note's name is read from `YYYY-MM`, also when another number stands before it: `Team-12 2026-10` was taken for December, so its figures and the balances after it change. A mark is no longer lost when a list of days stands twice in a monthly block. |
 | 2.2.0 | 2026-10-12 | New settings for public holidays and vacation days; all empty or off by default. |
 | 2.1.2 | 2026-10-12 | Nothing stored. Today's target counts only as far as it is met, so the deviation of the current day is no longer negative; time that fills another category is taken in the order it was tracked. |
 | 2.1.1 | 2026-10-07 | A category's target can hold per week; without the new field it holds per day. *Daily target period* is new, *Day* by default. |
