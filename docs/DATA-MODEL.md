@@ -36,5 +36,5 @@ When a mark is set, the plugin rewrites the three lists of days and leaves every
 - **Daily target**: the sum of the targets per day, a weekly target divided by five. It holds on weekdays that are not marked.
 - **Counted target**: a past day counts its whole target; today only as much as has been worked, since the rest can still be reached; a later day nothing.
 - **Deviation**: the work time minus the counted target. Work on a day without a target is all deviation.
-- **Accumulated deviation**: the deviation carried into the month plus that of the days since its start. The way back through the months ends after 240.
+- **Accumulated deviation**: the deviation carried into the month plus that of the days since its start. A week or year shows that of its last month, or of today's when it reaches beyond today. The way back through the months ends after 240.
 - **Remaining and overtime**: per category, after the target rules. Unlike the deviation, the remaining time of today is measured against the whole target.

@@ -772,9 +772,7 @@ async function renderDayReport(
             categories,
             months,
             range,
-            stats,
-            await getMonthCarryOver(plugin, api, pages, months, day),
-            settings.firstDayOfWeek
+            await getMonthCarryOver(plugin, api, pages, months, day)
         );
         dailyReportMd += `**Accumulated deviation** (incl. carry-over` +
             `${stats.targetIsPartial ? ", up to today" : ""}): ` +

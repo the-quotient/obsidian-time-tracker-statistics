@@ -7,6 +7,7 @@ import {
     PeriodType,
     computePeriodStats,
     getAccumulatedDeviation,
+    getBalanceDay,
     getPeriodRange,
     getWeekNumber,
     getWeekStart,
@@ -109,10 +110,10 @@ async function view(
         entries, CATEGORIES, range, months.getDayTargets(range.days, CATEGORIES)
     );
     const carryOver = await getMonthCarryOver(
-        plugin, api, PAGES, months, range.start
+        plugin, api, PAGES, months, getBalanceDay(range)
     );
     const accumulated = getAccumulatedDeviation(
-        entries, CATEGORIES, months, range, stats, carryOver, firstDayOfWeek
+        entries, CATEGORIES, months, range, carryOver
     );
     return { range, stats, accumulated: accumulated / HOUR };
 }
@@ -195,9 +196,7 @@ void test("the days add up to the month, and the months to the year", async () =
     );
 });
 
-void test("a number in a later month holds for the week and the year too", {
-    todo: "bug 4, question Q3"
-}, async () => {
+void test("a number in a later month holds for the week and the year too", async () => {
     const notes = {
         ...NOTES,
         "2026-10.md": block("deviation = 36000000", "daysOff = [2]", "sickDays = [6]")
@@ -207,6 +206,34 @@ void test("a number in a later month holds for the week and the year too", {
     assert.equal(sunday.accumulated, 13);
     const week = await view("week", day(10, 1), 1, notes);
     assert.equal(week.accumulated, sunday.accumulated);
+    // October until today adds 1h to the 10h.
+    assert.equal((await view("month", day(10, 14), 1, notes)).accumulated, 11);
+    assert.equal((await view("year", day(10, 14), 1, notes)).accumulated, 11);
+    // A year or week that ended before the number does not know it.
+    assert.equal((await view("month", day(9, 1), 1, notes)).accumulated, 0);
+    assert.equal((await view("week", day(9, 23), 1, notes)).accumulated, 3);
+});
+
+void test("the week and the year show the balance of their last month", async () => {
+    // Without a number in between, that is the balance of the month as well.
+    assert.equal((await view("year", day(1, 1))).accumulated, 1);
+    // A month without a note breaks the chain there too: October alone.
+    const gap = {
+        "2026-08.md": NOTES["2026-08.md"], "2026-10.md": NOTES["2026-10.md"]
+    };
+    assert.equal((await view("month", day(10, 14), 1, gap)).accumulated, 1);
+    assert.equal((await view("year", day(10, 14), 1, gap)).accumulated, 1);
+    assert.equal((await view("week", day(10, 1), 1, gap)).accumulated, 3);
+});
+
+void test("the balance is that of the last day, of today, or of the first day to come", () => {
+    const balanceDay = (period: PeriodType, date: Date) =>
+        toDateKey(getBalanceDay(getPeriodRange(period, date, 1)));
+    assert.equal(balanceDay("month", day(9, 3)), "2026-09-30");
+    assert.equal(balanceDay("year", day(2, 1)), "2026-10-14");
+    assert.equal(balanceDay("day", day(10, 14)), "2026-10-14");
+    assert.equal(balanceDay("week", day(12, 2)), "2026-11-30");
+    assert.equal(balanceDay("year", new Date(2025, 5, 1)), "2025-12-31");
 });
 
 void test("a day off takes a fifth from a weekly target", async () => {

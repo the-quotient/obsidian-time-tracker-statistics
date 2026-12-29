@@ -722,36 +722,37 @@ export function formatEntryTime(entry: TrackedEntry): string {
 }
 
 /**
- * Deviation at the end of the period including the carry-over: the
- * carry-over into the first month, the deviation of that month before
- * the period, and the deviation of the period itself. `months` must hold
- * the first month of the period.
+ * The day whose month gives the balance of a period: its last day, or today
+ * if the period reaches beyond it. A period to come takes its first day.
+ */
+export function getBalanceDay(range: PeriodRange): Date {
+    const today = startOfDay(new Date());
+    if (today < range.start) return range.start;
+    return today < range.end ? today : range.end;
+}
+
+/**
+ * Deviation at the end of the period including the carry-over: that of the
+ * month of `getBalanceDay` from its first day on, added to `carryOver`, the
+ * deviation carried into that month. A number set by hand in its note and a
+ * month without a note thus count as they do in the month itself. `months`
+ * must hold that month.
  */
 export function getAccumulatedDeviation(
     entries: TrackedEntry[],
     categories: Category[],
     months: MonthConfigCache,
     range: PeriodRange,
-    stats: PeriodStats,
-    carryOver: number,
-    firstDayOfWeek: number
+    carryOver: number
 ): number {
-    const monthStart = new Date(
-        range.start.getFullYear(),
-        range.start.getMonth(),
-        1
+    const day = getBalanceDay(range);
+    const start = new Date(day.getFullYear(), day.getMonth(), 1);
+    const days = daysBetween(start, range.end);
+    const { work, target } = computePeriodStats(
+        entries,
+        categories,
+        { start, end: range.end, days },
+        months.getDayTargets(days, categories)
     );
-    let deviation = carryOver + stats.work - stats.target;
-    if (monthStart < range.start) {
-        const days = getPeriodRange("month", monthStart, firstDayOfWeek)
-            .days.filter(day => day < range.start);
-        const before = computePeriodStats(
-            entries,
-            categories,
-            { start: monthStart, end: addDays(range.start, -1), days },
-            months.getDayTargets(days, categories)
-        );
-        deviation += before.work - before.target;
-    }
-    return deviation;
+    return carryOver + work - target;
 }

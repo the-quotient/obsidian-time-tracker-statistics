@@ -34,6 +34,7 @@ import {
     createCard,
     formatEntryTime,
     getAccumulatedDeviation,
+    getBalanceDay,
     getDayOffLabel,
     getPeriodRange,
     getSeries,
@@ -363,7 +364,7 @@ export class StatisticsDashboardModal extends Modal {
             dayTargets
         );
         const accumulated = getDailyTarget(categories) > 0
-            ? await this.getAccumulatedDeviation(range, stats)
+            ? await this.getAccumulatedDeviation(range)
             : null;
         const vacation = this.period === "year"
             ? await this.getVacationBalance(range.start.getFullYear())
@@ -436,23 +437,14 @@ export class StatisticsDashboardModal extends Modal {
     }
 
     /** Deviation at the end of the period including the carry-over. */
-    private async getAccumulatedDeviation(
-        range: PeriodRange,
-        stats: PeriodStats
-    ): Promise<number> {
-        const carryOver = await this.getCarryOver(new Date(
-            range.start.getFullYear(),
-            range.start.getMonth(),
-            1
-        ));
+    private async getAccumulatedDeviation(range: PeriodRange): Promise<number> {
+        const carryOver = await this.getCarryOver(getBalanceDay(range));
         return getAccumulatedDeviation(
             this.entries,
             getCategories(this.plugin.settings),
             this.months,
             range,
-            stats,
-            carryOver,
-            this.plugin.settings.firstDayOfWeek
+            carryOver
         );
     }
 
