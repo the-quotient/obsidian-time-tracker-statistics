@@ -52,6 +52,6 @@ It needs Obsidian 1.11.0 or later and is not limited to the desktop. [Developmen
 
 After an update to a new major version, such as `3.0.0`, the plugin fetches that release's notes once from the GitHub API (`api.github.com`) and shows them in a notice. It sends and receives nothing else.
 
-## How it is made
+## Development
 
 This repository is developed using [Claude Code](https://claude.com/claude-code).
