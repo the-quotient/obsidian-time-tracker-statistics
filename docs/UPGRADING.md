@@ -14,7 +14,7 @@ Obsidian updates the plugin under *Settings → Community plugins*. Nothing has 
 
 | Version | Date | Change |
 |---|---|---|
-| 2.3.0 | not released | New settings: *Categories from entry names*, off by default, and with it *Shared time in charts* and *Hide tags in entry names*. While the first is off, every figure stays as it was. The fields of a category wrap in a narrow settings window instead of being cut off. |
+| 2.3.0 | 2026-12-29 | New settings: *Categories from entry names*, off by default, and with it *Shared time in charts* and *Hide tags in entry names*. While the first is off, every figure stays as it was. The fields of a category wrap in a narrow settings window instead of being cut off. After an update to a new minor version a sentence says once what is new. |
 | 2.2.1 | 2026-12-29 | Nothing stored. The accumulated deviation of the dashboard's week and year is that of their last month, or of today's: a number set by hand in a later month and a month without a note now count there as in the month itself. The year planner knows Berlin's one-off holidays of 8 May 2020, 8 May 2025 and 17 June 2028; a year already planned is filled again by hand. The month in a note's name is read from `YYYY-MM`, also when another number stands before it: `Team-12 2026-10` was taken for December, so its figures and the balances after it change. A mark is no longer lost when a list of days stands twice in a monthly block. |
 | 2.2.0 | 2026-10-12 | New settings for public holidays and vacation days; all empty or off by default. |
 | 2.1.2 | 2026-10-12 | Nothing stored. Today's target counts only as far as it is met, so the deviation of the current day is no longer negative; time that fills another category is taken in the order it was tracked. |

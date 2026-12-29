@@ -10,7 +10,8 @@ All in `src/`:
 
 | Module | Holds |
 |---|---|
-| `main.ts` | the plugin: code blocks, commands, ribbon icon, loading and saving the settings, the notice after a major update |
+| `main.ts` | the plugin: code blocks, commands, ribbon icon, loading and saving the settings, the notice after an update |
+| `update-notice.ts` | which notice an update shows, and the sentence per minor version |
 | `settings.ts` | the type of the settings and their defaults |
 | `settings-tab.ts` | the settings tab |
 | `statistics.ts` | reading the trackers, sorting entries into categories, targets, and the four reports in notes |

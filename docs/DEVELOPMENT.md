@@ -26,11 +26,12 @@ Copy `main.js`, `manifest.json` and `styles.css` into `.obsidian/plugins/time-tr
 
 ## Releasing
 
-1. `npm version <version>` sets the version in `package.json`, and `version-bump.mjs` carries it into `manifest.json`. Tags carry no `v`, since Obsidian looks for a tag equal to the version in `manifest.json`: use `--tag-version-prefix=""`.
-2. `versions.json` gains a line only when `minAppVersion` in `manifest.json` changes.
-3. `npm run build`, `npm run lint` and `npm test`.
-4. Make a GitHub release for the tag with `main.js`, `manifest.json` and `styles.css` attached.
+1. For a new minor version, write its sentence into `MINOR_NOTES` in `src/update-notice.ts`; a test fails without it.
+2. `npm version <version>` sets the version in `package.json`, and `version-bump.mjs` carries it into `manifest.json`. Tags carry no `v`, since Obsidian looks for a tag equal to the version in `manifest.json`: use `--tag-version-prefix=""`.
+3. `versions.json` gains a line only when `minAppVersion` in `manifest.json` changes.
+4. `npm run build`, `npm run lint` and `npm test`.
+5. Make a GitHub release for the tag with `main.js`, `manifest.json` and `styles.css` attached. Its text says what is new for users.
 
-After a new major version, the plugin shows the text of its GitHub release to every user, so that text is written for them.
+After a new major version, the plugin shows the text of its GitHub release to every user, so that text is written for them. After a new minor version it shows the sentence for 15 seconds, with a link to the release `x.n.0`; after a fix nothing.
 
 A change to a setting, a block or a command lands in the same commit as its line in [`REFERENCE.md`](REFERENCE.md); a change to what is stored gets an entry in [`UPGRADING.md`](UPGRADING.md).

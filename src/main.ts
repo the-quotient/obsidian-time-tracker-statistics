@@ -18,9 +18,13 @@ import {
 } from "./statistics";
 import { PERIODS, PeriodType, StatisticsDashboardModal } from "./dashboard";
 import { DaysOffPlannerModal } from "./year-planner";
+import { MINOR_NOTES, getMinorKey, getUpdateNotice } from "./update-notice";
 
 const README_URL =
     "https://github.com/the-quotient/obsidian-time-tracker-statistics#readme";
+const RELEASES_URL =
+    "https://github.com/the-quotient/obsidian-time-tracker-statistics/releases";
+const MINOR_NOTICE_MS = 15000;
 const RELEASES_API_URL =
     "https://api.github.com/repos/the-quotient/obsidian-time-tracker-statistics/releases";
 
@@ -200,12 +204,11 @@ export default class TimeTrackerStatisticsPlugin extends Plugin {
         const currentVersion = this.manifest.version;
         if (this.settings.lastSeenVersion === currentVersion) return;
 
-        // Versions before 2.0.0 did not store lastSeenVersion
-        const previousVersion = this.settings.lastSeenVersion ?? "1.0.0";
-        const majorOf = (version: string): number =>
-            parseInt(version.split(".")[0] ?? "0", 10);
+        const notice = isFreshInstall ? null
+            : getUpdateNotice(this.settings.lastSeenVersion, currentVersion);
 
-        if (!isFreshInstall && majorOf(currentVersion) > majorOf(previousVersion)) {
+        if (notice === "minor") this.showMinorNotice(currentVersion);
+        if (notice === "major") {
             const fragment = document.createDocumentFragment();
             fragment.createEl("strong", {
                 text: `Time Tracker Statistics ${currentVersion}: new features have arrived!`
@@ -232,6 +235,21 @@ export default class TimeTrackerStatisticsPlugin extends Plugin {
 
         this.settings.lastSeenVersion = currentVersion;
         await this.saveSettings();
+    }
+
+    /** One sentence that ships with the plugin; nothing is fetched. */
+    private showMinorNotice(version: string): void {
+        const key = getMinorKey(version);
+        const fragment = document.createDocumentFragment();
+        fragment.createEl("strong", {
+            text: `Time Tracker Statistics ${key}`
+        });
+        fragment.createDiv({ text: MINOR_NOTES[key] ?? "" });
+        fragment.createDiv().createEl("a", {
+            text: "What's new",
+            href: `${RELEASES_URL}/tag/${key}.0`
+        });
+        new Notice(fragment, MINOR_NOTICE_MS);
     }
 
     private async fetchReleaseNotes(version: string): Promise<string | null> {

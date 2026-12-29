@@ -25,7 +25,7 @@ When a mark is set, the plugin rewrites the three lists of days and leaves every
 
 `data.json` holds the fields of `TimeTrackerStatisticsSettings` in `src/settings.ts`. A missing field takes its default. Two are not shown in the settings tab as such:
 
-- `lastSeenVersion`: the version that last ran, for the notice after a major update.
+- `lastSeenVersion`: the version that last ran, for the notice after an update.
 - `fills` of a category: the names of the categories it fills. Renaming a category in the settings tab renames it there too.
 
 ## How time is counted
