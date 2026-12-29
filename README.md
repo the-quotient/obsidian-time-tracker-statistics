@@ -1,10 +1,10 @@
 # Time Tracker Statistics
 
-See where your time went and whether you met your target: this Obsidian plugin adds up the time you track in all notes of your vault, by day, week, month and year. It is a companion to [Super Simple Time Tracker](https://github.com/Ellpeck/ObsidianSimpleTimeTracker) by [Ellpeck](https://github.com/Ellpeck), which does the tracking.
+See where your time went: this Obsidian plugin adds up the time you track in all notes of your vault, by day, week, month and year. It is a companion to [Super Simple Time Tracker](https://github.com/Ellpeck/ObsidianSimpleTimeTracker) by [Ellpeck](https://github.com/Ellpeck), which does the tracking.
 
 ![The dashboard's month view: totals, a calendar, the time per day and its distribution](docs/images/dashboard-month.png)
 
-It is made for people who track their work in Obsidian and have hours to meet. All pictures show an invented vault.
+It is for anyone who tracks time in Obsidian, be it work, study, sport or a hobby. Targets are optional: set them if you have hours to meet, and the plugin also shows how far you are and carries the balance over. All pictures show an invented vault.
 
 ## What it does
 
